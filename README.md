@@ -1,583 +1,648 @@
-<img src="https://massets.appsflyer.com/wp-content/uploads/2018/06/20092440/static-ziv_1TP.png"  width="400" > 
+<img src="https://massets.appsflyer.com/wp-content/uploads/2018/06/20092440/static-ziv_1TP.png" width="400">
 
 # Android Purchase Connector
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/AppsFlyerSDK/android-purchase-connector/blob/main/LICENSE)
-[![Release Artifacts](https://img.shields.io/nexus/r/com.appsflyer/purchase-connector.svg?server=https%3A%2F%2Foss.sonatype.org)](https://repo1.maven.org/maven2/com/appsflyer/purchase-connector/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/AppsFlyerSDK/appsflyer-android-purchase-connector/blob/main/LICENSE)
+[![Release Artifacts](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fart.af-sdk.io%2Fandroid%2Fmaven%2Fcom%2Fappsflyer%2Fpurchase-connector%2Fmaven-metadata.xml&label=Release%20Artifacts)](https://art.af-sdk.io/android/maven/com/appsflyer/purchase-connector/maven-metadata.xml)
 
-🛠 In order for us to provide optimal support, we would kindly ask you to submit any issues to
-support@appsflyer.com
+The AppsFlyer Purchase Connector observes Google Play Billing transactions in your app, sends them to AppsFlyer for validation, and logs in-app purchase and subscription revenue automatically.
 
-> *When submitting an issue please specify your AppsFlyer sign-up (account) email , your app ID , production steps, logs, code snippets and any additional relevant information.*
+🛠 For optimal support, please submit any issues to support@appsflyer.com.
+
+> *When submitting an issue, please include your AppsFlyer sign-up (account) email, your app ID, reproduction steps, logs, code snippets, and any other relevant information.*
 
 <!-- TOC start -->
-## Table Of Content
-* [This Module is Built for](#plugin-build-for)
-* [Important Note](#important-note)
-* [Adding The Connector To Your Project](#install-connector)
-* [Basic Integration Of The Connector](#basic-integration)
-    + [Create PurchaseClient Instance ](#create-instance)
+## Contents
+* [Requirements](#plugin-build-for)
+* [Version Compatibility](#important-note)
+* [Migrating From 2.3.x to 2.4.0](#migration)
+* [Adding the Connector to Your Project](#install-connector)
+* [Basic Integration](#basic-integration)
+    + [Create and Configure the Builder](#create-instance)
+    + [Log Subscriptions](#log-subscriptions)
+    + [Log In-App Purchases](#log-inapps)
+    + [Build the PurchaseClient](#build)
     + [Start Observing Transactions](#start)
     + [Stop Observing Transactions](#stop)
-    + [Log Subscriptions](#log-subscriptions)
-    + [Log In App](#log-inapps)
-* [Register Purchase Event Data Source](#data-source)
+* [Add Custom Parameters to Purchase Events](#data-source)
     + [Subscription Purchase Event Data Source](#ars-data-source)
-    + [In Apps Purchase Event Data Source](#inapps-data-source)
-* [Register Validation Results Listeners](#validation-callbacks)
+    + [In-App Purchase Event Data Source](#inapps-data-source)
+* [Receive Validation Results](#validation-callbacks)
     + [Subscription Validation Result Listener](#ars-validation-callbacks)
-    + [In Apps Validation Result Listener](#inapps-validation-callbacks)
-* [ Testing The Integration](#testing)
+    + [In-App Validation Result Listener](#inapps-validation-callbacks)
+* [Testing the Integration](#testing)
+* [Troubleshooting](#troubleshooting)
 * [Full Code Example](#example)
 <!-- TOC end -->
 
-## <a id="plugin-build-for"> This Module is Built for
+<a id="plugin-build-for"></a>
+## Requirements
 
-- Android AppsFlyer SDK **6.15.0** and above
+Purchase Connector 2.4.0 requires:
 
-## <a id="important-note"> ⚠️ ⚠️ Important Note ⚠️ ⚠️ 
+- AppsFlyer Android SDK **7.0.0** or later, added to your app separately (see [Adding the Connector to Your Project](#install-connector))
+- Google Play Billing Library **9.x.x**
+- Android API level (`minSdk`) **23** or later
 
-Some Purchase Connector versions require a specific version of the AppsFlyer SDK to operate properly.
-The following table details the compatibility between the Purchase Connector versions and the SDK versions.
+<a id="important-note"></a>
+## ⚠️ Version Compatibility
 
-| Purchase Connector Version | Supported AppsFlyer SDK Versions | Supported Billing Library Versions 
-|----------------------------|------------------------------------|----------------------------------|
-| v2.0.0                     | v6.12.2 - v6.14.3                | v5.x.x                             |
-| v2.0.1                     | v6.12.2 - v6.14.3                | v5.x.x - v7.x.x                    |
-| v2.1.0                     | v6.15.0 (and above)              | v5.x.x - v7.x.x                    |
-| v2.1.1                     | v6.15.0 (and above)              | v5.x.x - v7.x.x                    |
-| v2.1.2                     | v6.15.0 (and above)              | v5.x.x - v7.x.x                    |
-| v2.2.0                     | v6.15.0 (and above)              | v8.x.x                             |
+Each Purchase Connector version works only with specific versions of the AppsFlyer SDK and the Google Play Billing Library:
 
+| Purchase Connector Version | Supported AppsFlyer SDK Versions | Supported Billing Library Versions | Min Android API (`minSdk`) |
+|----------------------------|----------------------------------|------------------------------------|----------------------------|
+| v2.0.0                     | v6.12.2 - v6.14.3                | v5.x.x                             | 21                         |
+| v2.0.1                     | v6.12.2 - v6.14.3                | v5.x.x - v7.x.x                    | 21                         |
+| v2.1.0                     | v6.15.0 and later                | v5.x.x - v7.x.x                    | 21                         |
+| v2.1.1                     | v6.15.0 and later                | v5.x.x - v7.x.x                    | 21                         |
+| v2.1.2                     | v6.15.0 and later                | v5.x.x - v7.x.x                    | 21                         |
+| v2.2.0                     | v6.15.0 and later                | v8.x.x                             | 21                         |
+| v2.3.0                     | v7.0.0 and later                 | v8.x.x                             | 21                         |
+| **v2.4.0** (latest)        | v7.0.0 and later                 | v9.x.x                             | 23                         |
 
-## <a id="install-connector">  Adding The Connector To Your Project
+Google Play Billing Library 9 is not backward compatible with version 8. Choose the connector version that matches the Billing Library version your app uses:
+- Billing Library **9.x.x** → Purchase Connector **2.4.x**
+- Billing Library **8.x.x** → Purchase Connector **2.3.x**
 
-1. Add to your build.gradle file:
+<a id="migration"></a>
+## Migrating From 2.3.x to 2.4.0
 
-   ```
-   implementation 'com.appsflyer:purchase-connector:2.2.0'
-   implementation 'com.android.billingclient:billing:$play_billing_version'
-   ```
+Version 2.4.0 adds support for Google Play Billing Library 9. Before you upgrade:
 
-   where `play_billing_version` is 7.x.x or 8.x.x. </br>
-2.  If you are using ProGuard, add following keep rules to your `proguard-rules.pro` file:
-    ```grooby
-    -keep class com.appsflyer.** { *; }
-    -keep class kotlin.jvm.internal.Intrinsics{ *; }
-    -keep class kotlin.collections.**{ *; }
-    ```
+1. **Upgrade the Billing Library to 9.x.x.** Purchase Connector 2.4.0 doesn't work with Billing Library 8. If your app has to stay on Billing Library 8, keep Purchase Connector 2.3.x.
+2. **Set `minSdk` to 23 or higher.** Billing Library 9 requires API level 23, so the build fails at manifest merge if your app's `minSdk` is lower.
+3. **Add the AppsFlyer Maven repository.** Purchase Connector 2.4.0 and later are published to `https://art.af-sdk.io/android/maven/`, not to Maven Central. See [step 1](#install-connector) below.
 
-## <a id="basic-integration"> Basic Integration Of The Connector
-### <a id="create-instance"> Create PurchaseClient Instance
-Create an instance of this Connector to configure (in the following steps) for observing and validating transactions in your app. </br>
-**Make sure to save a reference to the built object. If the object is not saved, it could lead to unexpected behavior and memory leaks.** </br>
+The Purchase Connector API is unchanged, so your connector integration code stays the same. Your own Billing Library code may still need changes for Billing Library 9; see Google's [Play Billing Library release notes](https://developer.android.com/google/play/billing/release-notes).
+
+<a id="install-connector"></a>
+## Adding the Connector to Your Project
+
+### 1. Add the AppsFlyer Maven repository
+
+Starting from version **2.4.0**, the Purchase Connector is published to the AppsFlyer Maven repository (not to Maven Central). Add the repository to your `settings.gradle` (or `settings.gradle.kts`) file:
+
+* Groovy (`settings.gradle`)
+```groovy
+dependencyResolutionManagement {
+    repositories {
+        google()
+        maven { url "https://art.af-sdk.io/android/maven/" }
+        mavenCentral()
+    }
+}
+```
+
+* Kotlin DSL (`settings.gradle.kts`)
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        google()
+        maven { url = uri("https://art.af-sdk.io/android/maven/") }
+        mavenCentral()
+    }
+}
+```
+
+If your project declares repositories in the root `build.gradle` file instead (`allprojects { repositories { ... } }`), add the same `maven { ... }` line there.
+
+### 2. Add the dependencies
+
+The connector doesn't bring the AppsFlyer SDK or the Billing Library into your app. Add all three to your app module's `build.gradle` (or `build.gradle.kts`) file:
+
+* Groovy (`build.gradle`)
+```groovy
+dependencies {
+    // AppsFlyer SDK 7.0.0 or later
+    implementation platform('com.appsflyer:af-android-sdk-bom:7.0.0')
+    implementation 'com.appsflyer:af-android-sdk'
+
+    // Purchase Connector
+    implementation 'com.appsflyer:purchase-connector:2.4.0'
+
+    // Google Play Billing Library 9.x.x
+    implementation 'com.android.billingclient:billing:9.0.0'
+}
+```
+
+* Kotlin DSL (`build.gradle.kts`)
+```kotlin
+dependencies {
+    // AppsFlyer SDK 7.0.0 or later
+    implementation(platform("com.appsflyer:af-android-sdk-bom:7.0.0"))
+    implementation("com.appsflyer:af-android-sdk")
+
+    // Purchase Connector
+    implementation("com.appsflyer:purchase-connector:2.4.0")
+
+    // Google Play Billing Library 9.x.x
+    implementation("com.android.billingclient:billing:9.0.0")
+}
+```
+
+For Billing Library 8.x.x, use Purchase Connector 2.3.x instead (see [Version Compatibility](#important-note)).
+
+### 3. ProGuard / R8
+
+The connector ships its own consumer keep rules, so no extra configuration is needed. If your build doesn't apply library consumer rules, add at least the following rules to your `proguard-rules.pro` file:
+
+```proguard
+-keep class com.appsflyer.** { *; }
+-keep class kotlin.jvm.internal.Intrinsics { *; }
+-keep class kotlin.collections.** { *; }
+```
+
+<a id="basic-integration"></a>
+## Basic Integration
+
+The integration has four steps. Do them in this order, preferably in your `Application.onCreate()`:
+
+1. Create a `PurchaseClient.Builder`.
+2. Configure it: enable logging and, optionally, add [custom parameters](#data-source) and [validation listeners](#validation-callbacks).
+3. Call `build()` and keep a reference to the returned `PurchaseClient`.
+4. Call `startObservingTransactions()` right after the AppsFlyer SDK's `start`.
+
+> ⚠️ **Logging is off by default.** If you don't call `logSubscriptions(true)` and/or `autoLogInApps(true)`, the connector observes transactions but sends nothing to AppsFlyer.
+
+> ⚠️ **Configure the builder before calling `build()`.** Builder settings applied after `build()` have no effect on the client that was already built.
+
+<a id="create-instance"></a>
+### Create and Configure the Builder
 
 * Kotlin
 ```kotlin
-        // init
-        val builder = PurchaseClient.Builder(this, Store.GOOGLE)
-        // Make sure to keep this instance
-        val afPurchaseClient = builder.build()
+val builder = PurchaseClient.Builder(context, Store.GOOGLE)
 ```
 
 * Java
 ```java
-        // init
-        PurchaseClient.Builder builder = new PurchaseClient.Builder(context, Store.GOOGLE);
-        // Make sure to keep this instance
-        PurchaseClient purchaseClient = builder.build();
+PurchaseClient.Builder builder = new PurchaseClient.Builder(context, Store.GOOGLE);
 ```
 
-### <a id="start"> Start Observing Transactions
-Start the SDK instance to observe transactions. </br>
+<a id="log-subscriptions"></a>
+### Log Subscriptions
 
-**⚠️ Please Note**
-> This should be called right after calling the Android SDK's [`start`](https://dev.appsflyer.com/hc/docs/integrate-android-sdk#starting-the-android-sdk) method.
->  Calling `startObservingTransactions` activates a listener that automatically observes new billing transactions. This includes new and existing subscriptions and new in app purchases.
->  The best practice is to activate the listener as early as possible, preferably in the `Application` class.
+Enables automatic logging of subscription purchases. Pass `true` to enable, `false` to disable. Disabled by default.
+
 * Kotlin
 ```kotlin
-        // start
-        afPurchaseClient.startObservingTransactions()
+builder.logSubscriptions(true)
 ```
 
 * Java
 ```java
-        // start
-        afPurchaseClient.startObservingTransactions();
+builder.logSubscriptions(true);
 ```
 
-### <a id="stop"> Stop Observing Transactions
-Stop the SDK instance from observing transactions. </br>
-**⚠️ Please Note**
-> This should be called if you would like to stop the Connector from listening to billing transactions. This removes the listener and stops observing new transactions. 
-> An example for using this API is if the app wishes to stop sending data to AppsFlyer due to changes in the user's consent (opt-out from data sharing). Otherwise, there is no reason to call this method.
-> If you do decide to use it, it should be called right before calling the Android SDK's [`stop`](https://dev.appsflyer.com/hc/docs/android-sdk-reference-appsflyerlib#stop) API
+<a id="log-inapps"></a>
+### Log In-App Purchases
+
+Enables automatic logging of one-time (in-app) purchases. Pass `true` to enable, `false` to disable. Disabled by default.
 
 * Kotlin
 ```kotlin
-        // start
-        afPurchaseClient.stopObservingTransactions()
+builder.autoLogInApps(true)
 ```
 
 * Java
 ```java
-        // start
-        afPurchaseClient.stopObservingTransactions();
+builder.autoLogInApps(true);
 ```
 
-### <a id="log-subscriptions"> Log Subscriptions
-Enables automatic logging of subscription events. </br>
-Set true to enable, false to disable.</br>
-If this API is not used,  by default, the connector will not record Subscriptions.</br>
+<a id="build"></a>
+### Build the PurchaseClient
+
+Call `build()` after the builder is fully configured.
+
+**Keep a reference to the returned `PurchaseClient`, for example as a field of your `Application` class.** If the object isn't kept, it can lead to unexpected behavior and memory leaks.
+
+`build()` throws `SDKMissingException` if the AppsFlyer SDK isn't in your app (see [Troubleshooting](#troubleshooting)).
+
 * Kotlin
 ```kotlin
-        builder.logSubscriptions(true)
+afPurchaseClient = builder.build()
 ```
 
 * Java
 ```java
-        builder.logSubscriptions(true);
+afPurchaseClient = builder.build();
 ```
 
-### <a id="log-inapps"> Log In App Purchases
-Enables automatic logging of In-App purchase events</br>
-Set true to enable, false to disable.</br>
-If this API is not used,  by default, the connector will not record In App Purchases.</br>
+<a id="start"></a>
+### Start Observing Transactions
+
+Starts a listener that observes new billing transactions: new and existing subscriptions, and new in-app purchases.
+
+> ⚠️ Call this right after the AppsFlyer SDK's [`start`](https://dev.appsflyer.com/hc/docs/integrate-android-sdk#starting-the-android-sdk) method, as early as possible, preferably in your `Application` class.
+
 * Kotlin
 ```kotlin
-        builder.autoLogInApps(true)
+afPurchaseClient.startObservingTransactions()
 ```
 
 * Java
 ```java
-        builder.autoLogInApps(true);
+afPurchaseClient.startObservingTransactions();
 ```
 
-##  <a id="data-source"> Register Purchase Event Data Source
-Purchase Event Data source listener. Invoked before sending data to AppsFlyer servers to let the developer add extra parameters to the payload.
+<a id="stop"></a>
+### Stop Observing Transactions
 
-### <a id="ars-data-source"> Subscription Purchase Event Data Source
+Removes the listener and stops observing new transactions.
+
+> ⚠️ You only need this if you want the connector to stop sending data to AppsFlyer, for example when the user opts out of data sharing. Otherwise, there is no reason to call it.
+> If you do use it, call it right before the AppsFlyer SDK's [`stop`](https://dev.appsflyer.com/hc/docs/android-sdk-reference-appsflyerlib#stop) API.
 
 * Kotlin
 ```kotlin
-        builder.setSubscriptionPurchaseEventDataSource(object : PurchaseClient.SubscriptionPurchaseEventDataSource{
-            override fun onNewPurchases(purchaseEvents: List<SubscriptionPurchaseEvent>): Map<String, Any> {
-                return mapOf("some key" to "some value")
+afPurchaseClient.stopObservingTransactions()
+```
+
+* Java
+```java
+afPurchaseClient.stopObservingTransactions();
+```
+
+<a id="data-source"></a>
+## Add Custom Parameters to Purchase Events
+
+A data source lets you add your own parameters to the purchase data before the connector sends it to AppsFlyer. The connector calls `onNewPurchases` with the list of new purchases and adds the map you return to the request as additional parameters.
+
+- The callback runs on a background thread. Keep it fast and don't touch the UI from it.
+- Use values that can be serialized to JSON: `String`, numbers, `Boolean`, or nested `Map`/`List` of these.
+- Register the data source on the builder before calling `build()`.
+
+<a id="ars-data-source"></a>
+### Subscription Purchase Event Data Source
+
+* Kotlin
+```kotlin
+builder.setSubscriptionPurchaseEventDataSource { purchaseEvents ->
+    mapOf(
+        "some_key" to "some value",
+        "purchases_count" to purchaseEvents.size
+    )
+}
+```
+
+* Java
+```java
+builder.setSubscriptionPurchaseEventDataSource(purchaseEvents -> {
+    Map<String, Object> params = new HashMap<>();
+    params.put("some_key", "some value");
+    params.put("purchases_count", purchaseEvents.size());
+    return params;
+});
+```
+
+<a id="inapps-data-source"></a>
+### In-App Purchase Event Data Source
+
+* Kotlin
+```kotlin
+builder.setInAppPurchaseEventDataSource { purchaseEvents ->
+    mapOf(
+        "some_key" to "some value",
+        "purchases_count" to purchaseEvents.size
+    )
+}
+```
+
+* Java
+```java
+builder.setInAppPurchaseEventDataSource(purchaseEvents -> {
+    Map<String, Object> params = new HashMap<>();
+    params.put("some_key", "some value");
+    params.put("purchases_count", purchaseEvents.size());
+    return params;
+});
+```
+
+<a id="validation-callbacks"></a>
+## Receive Validation Results
+
+Register listeners to find out whether AppsFlyer validated each purchase.
+
+| Listener method | When it's called |
+|-----------------|------------------|
+| `onResponse(result)` | AppsFlyer servers returned `200 OK`. `result` is a map with one entry per purchase. An invalid purchase is still a successful response: it arrives here with `success == false`. |
+| `onFailure(result: String, error: Throwable?)` | A network error occurred, or the server returned a non-`200` response. |
+
+Each entry in the `onResponse` map holds:
+
+| Field | Subscriptions (`SubscriptionValidationResult`) | In-app purchases (`InAppPurchaseValidationResult`) |
+|-------|------------------------------------------------|----------------------------------------------------|
+| `success` | `true` if the purchase was validated | `true` if the purchase was validated |
+| Purchase details (when `success` is `true`) | `subscriptionPurchase` | `productPurchase` |
+| `failureData` (when `success` is `false`) | Status and description of the failure | Status and description of the failure |
+
+> ⚠️ Listeners can be called on a background thread. Switch to the main thread before updating the UI.
+
+<a id="ars-validation-callbacks"></a>
+### Subscription Validation Result Listener
+
+* Kotlin
+```kotlin
+builder.setSubscriptionValidationResultListener(object :
+    PurchaseClient.SubscriptionPurchaseValidationResultListener {
+    override fun onResponse(result: Map<String, SubscriptionValidationResult>?) {
+        result?.forEach { (key, validation) ->
+            if (validation.success) {
+                Log.d(TAG, "[PurchaseConnector]: Subscription $key was validated successfully")
+                Log.d(TAG, validation.subscriptionPurchase.toString())
+            } else {
+                Log.d(TAG, "[PurchaseConnector]: Subscription $key wasn't validated successfully")
+                Log.d(TAG, validation.failureData.toString())
             }
-        })
-
-        // or use lambda
-        builder.setSubscriptionPurchaseEventDataSource {
-            mapOf(
-                "some key" to "some value",
-                "another key" to it.size
-            )
         }
+    }
+
+    override fun onFailure(result: String, error: Throwable?) {
+        Log.d(TAG, "[PurchaseConnector]: Validation failed: $result", error)
+    }
+})
 ```
+
 * Java
 ```java
-        builder.setSubscriptionPurchaseEventDataSource(new PurchaseClient.SubscriptionPurchaseEventDataSource() {
-            @NonNull
-            @Override
-            public Map<String, Object> onNewPurchases(@NonNull List<? extends SubscriptionPurchaseEvent> purchaseEvents) {
-                Map<String, Object> map = new HashMap<String, Object>();
-                map.put("some key", "value");
-                return map;
-            }
-        });
-
-        // or use lambda 
-        builder.setSubscriptionPurchaseEventDataSource(purchaseEvents -> {
-            Map<String, Object> map = new HashMap<String, Object>();
-            map.put("some key", "value");
-            return map;
-        });
-```
-
-### <a id="inapps-data-source"> In Apps Purchase Event Data Source
-
-* Kotlin
-```kotlin
-        builder.setInAppPurchaseEventDataSource(object :
-            PurchaseClient.InAppPurchaseEventDataSource {
-            override fun onNewPurchases(purchaseEvents: List<InAppPurchaseEvent>): Map<String, Any> {
-                return mapOf(
-                    "some key" to "some value",
-                    "another key" to purchaseEvents.size
-                )
-            }
-        })
-
-        // or use lambda
-        builder.setInAppPurchaseEventDataSource { 
-            mapOf(
-                "some key" to "some value",
-                "another key" to it.size
-            )
+builder.setSubscriptionValidationResultListener(new PurchaseClient.SubscriptionPurchaseValidationResultListener() {
+    @Override
+    public void onResponse(@Nullable Map<String, ? extends SubscriptionValidationResult> result) {
+        if (result == null) {
+            return;
         }
-```
-* Java
-```java
-        builder.setInAppPurchaseEventDataSource(new PurchaseClient.InAppPurchaseEventDataSource() {
-            @NonNull
-            @Override
-            public Map<String, Object> onNewPurchases(@NonNull List<? extends InAppPurchaseEvent> purchaseEvents) {
-                Map<String, Object> map = new HashMap<String, Object>();
-                map.put("some key", "value");
-                return map;
+        for (Map.Entry<String, ? extends SubscriptionValidationResult> entry : result.entrySet()) {
+            SubscriptionValidationResult validation = entry.getValue();
+            if (validation.getSuccess()) {
+                Log.d(TAG, "[PurchaseConnector]: Subscription " + entry.getKey() + " was validated successfully");
+                Log.d(TAG, String.valueOf(validation.getSubscriptionPurchase()));
+            } else {
+                Log.d(TAG, "[PurchaseConnector]: Subscription " + entry.getKey() + " wasn't validated successfully");
+                Log.d(TAG, String.valueOf(validation.getFailureData()));
             }
-        });
+        }
+    }
 
-        // or use lambda 
-        builder.setInAppPurchaseEventDataSource(purchaseEvents -> {
-            Map<String, Object> map = new HashMap<String, Object>();
-            map.put("some key", "value");
-            return map;
-        });
+    @Override
+    public void onFailure(@NonNull String result, @Nullable Throwable error) {
+        Log.d(TAG, "[PurchaseConnector]: Validation failed: " + result, error);
+    }
+});
 ```
 
-
-##  <a id="validation-callbacks"> Register Validation Results Listeners
-You can register listeners to get the validation results once getting a response from AppsFlyer servers to let you know if the purchase was validated successfully.</br>
-
-| Listener Method               | Description  |
-|-------------------------------|--------------|
-| `onResponse(result: Result?)` | Invoked when we got 200 OK response from the server (INVALID purchase is considered to be successful response and will be returned to this callback) |
-|`onFailure(result: String, error: Throwable?)`|Invoked when we got some network exception or non 200/OK response from the server.|
-
-### <a id="ars-validation-callbacks"> Subscription Validation Result Listener
+<a id="inapps-validation-callbacks"></a>
+### In-App Validation Result Listener
 
 * Kotlin
 ```kotlin
-        builder.setSubscriptionValidationResultListener(object :
-            PurchaseClient.SubscriptionPurchaseValidationResultListener {
-            override fun onResponse(result: Map<String, SubscriptionValidationResult>?) {
-                result?.forEach { (k: String, v: SubscriptionValidationResult?) ->
-                    if (v.success) {
-                        Log.d(TAG, "[PurchaseConnector]: Subscription with ID $k was validated successfully")
-                        val subscriptionPurchase = v.subscriptionPurchase
-                        Log.d(TAG, subscriptionPurchase.toString())
-                    } else {
-                        Log.d(TAG, "[PurchaseConnector]: Subscription with ID $k wasn't validated successfully")
-                        val failureData = v.failureData
-                        Log.d(TAG, failureData.toString())
-                    }
-                }
+builder.setInAppValidationResultListener(object :
+    PurchaseClient.InAppPurchaseValidationResultListener {
+    override fun onResponse(result: Map<String, InAppPurchaseValidationResult>?) {
+        result?.forEach { (key, validation) ->
+            if (validation.success) {
+                Log.d(TAG, "[PurchaseConnector]: In-app purchase $key was validated successfully")
+                Log.d(TAG, validation.productPurchase.toString())
+            } else {
+                Log.d(TAG, "[PurchaseConnector]: In-app purchase $key wasn't validated successfully")
+                Log.d(TAG, validation.failureData.toString())
             }
+        }
+    }
 
-            override fun onFailure(result: String, error: Throwable?) {
-                Log.d(TAG, "[PurchaseConnector]: Validation fail: $result")
-                error?.printStackTrace()
-            }
-        })
+    override fun onFailure(result: String, error: Throwable?) {
+        Log.d(TAG, "[PurchaseConnector]: Validation failed: $result", error)
+    }
+})
 ```
 
 * Java
 ```java
-        builder.setSubscriptionValidationResultListener(new PurchaseClient.SubscriptionPurchaseValidationResultListener() {
-            @Override
-            public void onResponse(@Nullable Map<String, ? extends SubscriptionValidationResult> result) {
-                if (result == null) {
-                    return;
-                }
-                result.forEach((k, v) -> {
-                    if (v.getSuccess()) {
-                        Log.d(TAG, "[PurchaseConnector]: Subscription with ID " + k + " was validated successfully");
-                        SubscriptionPurchase subscriptionPurchase = v.getSubscriptionPurchase();
-                        Log.d(TAG, subscriptionPurchase.toString());
-                    } else {
-                        Log.d(TAG, "[PurchaseConnector]: Subscription with ID " + k + " wasn't validated successfully");
-                        ValidationFailureData failureData = v.getFailureData();
-                        Log.d(TAG, failureData.toString());
-                    }
-                });
+builder.setInAppValidationResultListener(new PurchaseClient.InAppPurchaseValidationResultListener() {
+    @Override
+    public void onResponse(@Nullable Map<String, ? extends InAppPurchaseValidationResult> result) {
+        if (result == null) {
+            return;
+        }
+        for (Map.Entry<String, ? extends InAppPurchaseValidationResult> entry : result.entrySet()) {
+            InAppPurchaseValidationResult validation = entry.getValue();
+            if (validation.getSuccess()) {
+                Log.d(TAG, "[PurchaseConnector]: In-app purchase " + entry.getKey() + " was validated successfully");
+                Log.d(TAG, String.valueOf(validation.getProductPurchase()));
+            } else {
+                Log.d(TAG, "[PurchaseConnector]: In-app purchase " + entry.getKey() + " wasn't validated successfully");
+                Log.d(TAG, String.valueOf(validation.getFailureData()));
             }
+        }
+    }
 
-            @Override
-            public void onFailure(@NonNull String result, @Nullable Throwable error) {
-                Log.d(TAG, "[PurchaseConnector]: Validation fail: " + result);
-                if (error != null) {
-                    error.printStackTrace();
-                }
-            }
-        });
+    @Override
+    public void onFailure(@NonNull String result, @Nullable Throwable error) {
+        Log.d(TAG, "[PurchaseConnector]: Validation failed: " + result, error);
+    }
+});
 ```
 
-### <a id="inapps-validation-callbacks"> In Apps Validation Result Listener
+<a id="testing"></a>
+## Testing the Integration
+
+Purchases are validated against the **production** environment by default. While you test your [Google Play Billing Library integration](https://developer.android.com/google/play/billing/test) with test purchases, switch to the **sandbox** environment:
 
 * Kotlin
 ```kotlin
-        builder.setInAppValidationResultListener(object :
-            PurchaseClient.InAppPurchaseValidationResultListener {
-            override fun onResponse(result: Map<String, InAppPurchaseValidationResult>?) {
-                result?.forEach { (k: String, v: InAppPurchaseValidationResult?) ->
-                    if (v.success) {
-                        Log.d(TAG, "[PurchaseConnector]:  Product with Purchase Token$k was validated successfully")
-                        val productPurchase = v.productPurchase
-                        Log.d(TAG, productPurchase.toString())
-                    } else {
-                        Log.d(TAG, "[PurchaseConnector]:  Product with Purchase Token $k wasn't validated successfully")
-                        val failureData = v.failureData
-                        Log.d(TAG, failureData.toString())
-                    }
-                }
-            }
-
-            override fun onFailure(result: String, error: Throwable?) {
-                Log.d(TAG, "[PurchaseConnector]: Validation fail: $result")
-                error?.printStackTrace()
-            }
-        })
+// sandbox in debug builds, production in release builds
+builder.setSandbox(BuildConfig.DEBUG)
 ```
 
 * Java
 ```java
-        builder.setInAppValidationResultListener(new PurchaseClient.InAppPurchaseValidationResultListener() {
-            @Override
-            public void onResponse(@Nullable Map<String, ? extends InAppPurchaseValidationResult> result) {
-                if (result == null) {
-                    return;
-                }
-                result.forEach((k, v) -> {
-                    if (v.getSuccess()) {
-                        Log.d(TAG, "[PurchaseConnector]: Product with Purchase Token " + k + " was validated successfully");
-                        ProductPurchase productPurchase = v.getProductPurchase();
-                        Log.d(TAG, productPurchase.toString());
-                    } else {
-                        Log.d(TAG, "[PurchaseConnector]: Subscription with Purchase Token " + k + " wasn't validated successfully");
-                        ValidationFailureData failureData = v.getFailureData();
-                        Log.d(TAG, failureData.toString());
-                    }
-                });
-            }
-
-            @Override
-            public void onFailure(@NonNull String result, @Nullable Throwable error) {
-                Log.d(TAG, "[PurchaseConnector]: Validation fail: " + result);
-                if (error != null) {
-                    error.printStackTrace();
-                }
-            }
-        });
+// sandbox in debug builds, production in release builds
+builder.setSandbox(BuildConfig.DEBUG);
 ```
 
-## <a id="testing"> Testing The Integration
-You can select which environment will be used for validation **production** or **sandbox** (production by default). The sandbox environment should be used while testing your [Google Play Billing Library integration](https://developer.android.com/google/play/billing/test).</br>
-To set the environment to sandbox, call the following builder method with `true` value. Make sure to set the environment to production before uploading your app to the plat store (call the method with `false` or completely remove this call).
+> ⚠️ Make sure the app you upload to the Play Store uses production (`setSandbox(false)`, or no `setSandbox` call). Tying the value to `BuildConfig.DEBUG` as shown above prevents shipping a sandbox build by mistake.
+
+To check that the integration works:
+1. Register the [validation listeners](#validation-callbacks) and log their results.
+2. Make a test purchase with a [license tester](https://developer.android.com/google/play/billing/test#license-testers) account.
+3. Look for the `[PurchaseConnector]` messages in Logcat. `onResponse` with `success == true` means AppsFlyer received and validated the purchase.
+
+<a id="troubleshooting"></a>
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---------|---------------|
+| `build()` throws `SDKMissingException` | The AppsFlyer SDK isn't in your app. Add `com.appsflyer:af-android-sdk` (see [step 2](#install-connector)). |
+| Gradle can't resolve `com.appsflyer:purchase-connector:2.4.0` | The AppsFlyer Maven repository is missing. Add `https://art.af-sdk.io/android/maven/` (see [step 1](#install-connector)). |
+| Manifest merger fails with a `minSdk` error | Purchase Connector 2.4.0 and Billing Library 9 require `minSdk` 23. Raise `minSdk`, or stay on Purchase Connector 2.3.x with Billing Library 8. |
+| Purchases are observed but nothing reaches AppsFlyer | Logging is off by default. Call `logSubscriptions(true)` and/or `autoLogInApps(true)` **before** `build()`. |
+| Validation listeners are never called | Listeners must be set on the builder before `build()`, and `startObservingTransactions()` must be called. |
+
+<a id="example"></a>
+## Full Code Example
+
 * Kotlin
 ```kotlin
-        // sandbox environment
-        builder.setSandbox(true)
-        // production environment
-        builder.setSandbox(false)
+class MyApplication : Application() {
 
-```
-* Java
-```java
-        // sandbox environment
-        builder.setSandbox(true);
-        // production environment
-        builder.setSandbox(false);
+    // Keep a reference to the PurchaseClient for the lifetime of the app
+    private lateinit var afPurchaseClient: PurchaseClient
 
-```
-
-## <a id="example"> Full Code Example
-* Kotlin
-```kotlin
     override fun onCreate() {
         super.onCreate()
-        // init and start the native AppsFlyer Core SDK
+
+        // 1. Init and start the AppsFlyer SDK
         AppsFlyerLib.getInstance().apply {
-            init("YOUR_DEV_KEY", listener, applicationContext)
-            start(applicationContext)
+            init("YOUR_DEV_KEY", null, this@MyApplication)
+            start(this@MyApplication)
         }
-        // init - Make sure to save a reference to the built object. If the object is not saved, 
-        // it could lead to unexpected behavior and memory leaks.
-        val afPurchaseClient = PurchaseClient.Builder(applicationContext, Store.GOOGLE)
-            // Enable Subscriptions auto logging
+
+        // 2. Create, configure, and build the Purchase Connector
+        afPurchaseClient = PurchaseClient.Builder(this, Store.GOOGLE)
+            // Enable automatic logging of subscriptions
             .logSubscriptions(true)
-            // Enable In Apps auto logging
+            // Enable automatic logging of in-app purchases
             .autoLogInApps(true)
-            // set production environment
-            .setSandbox(false)
-            // Subscription Purchase Event Data source listener. Invoked before sending data to AppsFlyer servers
-            // to let customer add extra parameters to the payload
-            .setSubscriptionPurchaseEventDataSource {
-                mapOf(
-                    "some key" to "some value",
-                    "another key" to it.size
-                )
+            // Sandbox in debug builds, production in release builds
+            .setSandbox(BuildConfig.DEBUG)
+            // Optional: add custom parameters to subscription purchase data
+            .setSubscriptionPurchaseEventDataSource { purchaseEvents ->
+                mapOf("some_key" to "some value", "purchases_count" to purchaseEvents.size)
             }
-            // In Apps Purchase Event Data source listener. Invoked before sending data to AppsFlyer servers
-            // to let customer add extra parameters to the payload
-            .setInAppPurchaseEventDataSource {
-                mapOf(
-                    "some key" to "some value",
-                    "another key" to it.size
-                )
+            // Optional: add custom parameters to in-app purchase data
+            .setInAppPurchaseEventDataSource { purchaseEvents ->
+                mapOf("some_key" to "some value", "purchases_count" to purchaseEvents.size)
             }
-            // Subscriptions Purchase Validation listener. Invoked after getting response from AppsFlyer servers
-            // to let customer know if purchase was validated successfully
+            // Optional: receive subscription validation results
             .setSubscriptionValidationResultListener(object :
                 PurchaseClient.SubscriptionPurchaseValidationResultListener {
                 override fun onResponse(result: Map<String, SubscriptionValidationResult>?) {
-                    result?.forEach { (k: String, v: SubscriptionValidationResult?) ->
-                        if (v.success) {
-                            Log.d(
-                                TAG,
-                                "[PurchaseConnector]: Subscription with ID $k was validated successfully"
-                            )
-                            val subscriptionPurchase = v.subscriptionPurchase
-                            Log.d(TAG, subscriptionPurchase.toString())
+                    result?.forEach { (key, validation) ->
+                        if (validation.success) {
+                            Log.d(TAG, "[PurchaseConnector]: Subscription $key was validated successfully")
                         } else {
-                            Log.d(
-                                TAG,
-                                "[PurchaseConnector]: Subscription with ID $k wasn't validated successfully"
-                            )
-                            val failureData = v.failureData
-                            Log.d(TAG, failureData.toString())
+                            Log.d(TAG, "[PurchaseConnector]: Subscription $key wasn't validated: ${validation.failureData}")
                         }
                     }
                 }
 
                 override fun onFailure(result: String, error: Throwable?) {
-                    Log.d(TAG, "[PurchaseConnector]: Validation fail: $result")
-                    error?.printStackTrace()
+                    Log.d(TAG, "[PurchaseConnector]: Validation failed: $result", error)
                 }
             })
-            // In Apps Purchase Validation listener. Invoked after getting response from AppsFlyer servers
-            // to let customer know if purchase was validated successfully
+            // Optional: receive in-app purchase validation results
             .setInAppValidationResultListener(object :
                 PurchaseClient.InAppPurchaseValidationResultListener {
                 override fun onResponse(result: Map<String, InAppPurchaseValidationResult>?) {
-                    result?.forEach { (k: String, v: InAppPurchaseValidationResult?) ->
-                        if (v.success) {
-                            Log.d(
-                                TAG,
-                                "[PurchaseConnector]:  Product with Purchase Token$k was validated successfully"
-                            )
-                            val productPurchase = v.productPurchase
-                            Log.d(TAG, productPurchase.toString())
+                    result?.forEach { (key, validation) ->
+                        if (validation.success) {
+                            Log.d(TAG, "[PurchaseConnector]: In-app purchase $key was validated successfully")
                         } else {
-                            Log.d(
-                                TAG,
-                                "[PurchaseConnector]:  Product with Purchase Token $k wasn't validated successfully"
-                            )
-                            val failureData = v.failureData
-                            Log.d(TAG, failureData.toString())
+                            Log.d(TAG, "[PurchaseConnector]: In-app purchase $key wasn't validated: ${validation.failureData}")
                         }
                     }
                 }
 
                 override fun onFailure(result: String, error: Throwable?) {
-                    Log.d(TAG, "[PurchaseConnector]: Validation fail: $result")
-                    error?.printStackTrace()
+                    Log.d(TAG, "[PurchaseConnector]: Validation failed: $result", error)
                 }
             })
-            // Build the client
             .build()
 
-        // Start the SDK instance to observe transactions.
+        // 3. Start observing transactions right after the SDK's start
         afPurchaseClient.startObservingTransactions()
     }
+
+    companion object {
+        private const val TAG = "MyApplication"
+    }
+}
 ```
 
 * Java
 ```java
+public class MyApplication extends Application {
+
+    private static final String TAG = "MyApplication";
+
+    // Keep a reference to the PurchaseClient for the lifetime of the app
+    private PurchaseClient afPurchaseClient;
+
     @Override
     public void onCreate() {
         super.onCreate();
-        AppsFlyerLib.getInstance().init("YOUR_DEV_KEY", listener, getApplicationContext());
-        AppsFlyerLib.getInstance().start(getApplicationContext());
-        // init - Make sure to save a reference to the built object. If the object is not saved,
-        // it could lead to unexpected behavior and memory leaks.
-        PurchaseClient afPurchaseClient = new PurchaseClient.Builder(getApplicationContext(), Store.GOOGLE)
-                // Enable Subscriptions auto logging
+
+        // 1. Init and start the AppsFlyer SDK
+        AppsFlyerLib.getInstance().init("YOUR_DEV_KEY", null, this);
+        AppsFlyerLib.getInstance().start(this);
+
+        // 2. Create, configure, and build the Purchase Connector
+        afPurchaseClient = new PurchaseClient.Builder(this, Store.GOOGLE)
+                // Enable automatic logging of subscriptions
                 .logSubscriptions(true)
-                // Enable In Apps auto logging
+                // Enable automatic logging of in-app purchases
                 .autoLogInApps(true)
-                // set production environment
-                .setSandbox(false)
-                // Subscription Purchase Event Data source listener. Invoked before sending data to AppsFlyer servers
-                // to let customer add extra parameters to the payload
+                // Sandbox in debug builds, production in release builds
+                .setSandbox(BuildConfig.DEBUG)
+                // Optional: add custom parameters to subscription purchase data
                 .setSubscriptionPurchaseEventDataSource(purchaseEvents -> {
-                    Map<String, Object> map = new HashMap<String, Object>();
-                    map.put("somekey", "value");
-                    map.put("type", "Subscription");
-                    return map;
+                    Map<String, Object> params = new HashMap<>();
+                    params.put("some_key", "some value");
+                    params.put("purchases_count", purchaseEvents.size());
+                    return params;
                 })
-                // In Apps Purchase Event Data source listener. Invoked before sending data to AppsFlyer servers
-                // to let customer add extra parameters to the payload
+                // Optional: add custom parameters to in-app purchase data
                 .setInAppPurchaseEventDataSource(purchaseEvents -> {
-                    Map<String, Object> map = new HashMap<String, Object>();
-                    map.put("somekey", "value");
-                    map.put("type", "InApps");
-                    return map;
+                    Map<String, Object> params = new HashMap<>();
+                    params.put("some_key", "some value");
+                    params.put("purchases_count", purchaseEvents.size());
+                    return params;
                 })
-                // Subscriptions Purchase Validation listener. Invoked after getting response from AppsFlyer servers
-                // to let customer know if purchase was validated successfully
+                // Optional: receive subscription validation results
                 .setSubscriptionValidationResultListener(new PurchaseClient.SubscriptionPurchaseValidationResultListener() {
                     @Override
                     public void onResponse(@Nullable Map<String, ? extends SubscriptionValidationResult> result) {
                         if (result == null) {
                             return;
                         }
-                        result.forEach((k, v) -> {
-                            if (v.getSuccess()) {
-                                Log.d(TAG, "[PurchaseConnector]: Subscription with ID " + k + " was validated successfully");
-                                SubscriptionPurchase subscriptionPurchase = v.getSubscriptionPurchase();
-                                Log.d(TAG, subscriptionPurchase.toString());
+                        for (Map.Entry<String, ? extends SubscriptionValidationResult> entry : result.entrySet()) {
+                            if (entry.getValue().getSuccess()) {
+                                Log.d(TAG, "[PurchaseConnector]: Subscription " + entry.getKey() + " was validated successfully");
                             } else {
-                                Log.d(TAG, "[PurchaseConnector]: Subscription with ID " + k + " wasn't validated successfully");
-                                ValidationFailureData failureData = v.getFailureData();
-                                Log.d(TAG, failureData.toString());
+                                Log.d(TAG, "[PurchaseConnector]: Subscription " + entry.getKey() + " wasn't validated: " + entry.getValue().getFailureData());
                             }
-                        });
+                        }
                     }
 
                     @Override
                     public void onFailure(@NonNull String result, @Nullable Throwable error) {
-                        Log.d(TAG, "[PurchaseConnector]: Validation fail: " + result);
-                        if (error != null) {
-                            error.printStackTrace();
-                        }
+                        Log.d(TAG, "[PurchaseConnector]: Validation failed: " + result, error);
                     }
                 })
-                // In Apps Purchase Validation listener. Invoked after getting response from AppsFlyer servers
-                // to let customer know if purchase was validated successfully
+                // Optional: receive in-app purchase validation results
                 .setInAppValidationResultListener(new PurchaseClient.InAppPurchaseValidationResultListener() {
                     @Override
                     public void onResponse(@Nullable Map<String, ? extends InAppPurchaseValidationResult> result) {
                         if (result == null) {
                             return;
                         }
-                        result.forEach((k, v) -> {
-                            if (v.getSuccess()) {
-                                Log.d(TAG, "[PurchaseConnector]: Product with Purchase Token " + k + " was validated successfully");
-                                ProductPurchase productPurchase = v.getProductPurchase();
-                                Log.d(TAG, productPurchase.toString());
+                        for (Map.Entry<String, ? extends InAppPurchaseValidationResult> entry : result.entrySet()) {
+                            if (entry.getValue().getSuccess()) {
+                                Log.d(TAG, "[PurchaseConnector]: In-app purchase " + entry.getKey() + " was validated successfully");
                             } else {
-                                Log.d(TAG, "[PurchaseConnector]: Subscription with Purchase Token " + k + " wasn't validated successfully");
-                                ValidationFailureData failureData = v.getFailureData();
-                                Log.d(TAG, failureData.toString());
+                                Log.d(TAG, "[PurchaseConnector]: In-app purchase " + entry.getKey() + " wasn't validated: " + entry.getValue().getFailureData());
                             }
-                        });
+                        }
                     }
 
                     @Override
                     public void onFailure(@NonNull String result, @Nullable Throwable error) {
-                        Log.d(TAG, "[PurchaseConnector]: Validation fail: " + result);
-                        if (error != null) {
-                            error.printStackTrace();
-                        }
+                        Log.d(TAG, "[PurchaseConnector]: Validation failed: " + result, error);
                     }
                 })
-                // Build the client
                 .build();
 
-        // Start the SDK instance to observe transactions.
+        // 3. Start observing transactions right after the SDK's start
         afPurchaseClient.startObservingTransactions();
     }
- 
+}
 ```
